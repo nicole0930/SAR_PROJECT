@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.zip binary
+*.mat binary
+*.npz binary
+*.ALM binary
+PROJECT_02/MSTAR_LICENSE.txt -text -whitespace
+PROJECT_03/Sen1Floods11/manifest.csv -text -whitespace

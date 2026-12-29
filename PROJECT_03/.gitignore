@@ -1,0 +1,6 @@
+/Sen1Floods11/S1Hand/
+/Sen1Floods11/LabelHand/
+/outputs/
+*.tif
+*.tiff
+__pycache__/

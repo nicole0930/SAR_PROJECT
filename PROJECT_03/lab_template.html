@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>水体解译实验台 · SAR 03</title>
+<style>
+:root{color-scheme:light dark;--paper:#f5f6f3;--fg:#142f3f;--dim:#49616f;--soft:#d4dedf;--accent:#006a77;--panel:#fff}
+@media(prefers-color-scheme:dark){:root{--paper:#10212b;--fg:#f0f8fd;--dim:#b2c6d0;--soft:#3f515d;--accent:#65d8cd;--panel:#192e3b}}
+*{box-sizing:border-box}body{background:var(--paper);color:var(--fg);margin:0;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1190px;margin:auto;padding:clamp(14px,3vw,38px)}h1{font-size:clamp(23px,3.5vw,34px);line-height:1.35;letter-spacing:.01em;margin:5px 0 12px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px}small{letter-spacing:.12em;font-size:13px;font-weight:bold;color:var(--accent)}
+select{padding:8px 12px;background:var(--panel);border:1px solid var(--soft);border-radius:6px;font:inherit;color:inherit;max-width:100%}
+figure,p,dl,dd{margin:0}p,dt,footer{color:var(--dim)}.ctrl{display:flex;gap:24px;padding:15px 0;margin-bottom:8px;align-items:center;border-block:1px solid var(--soft);flex-wrap:wrap}
+.slider{flex:1 1 260px}input{accent-color:var(--accent);width:100%;height:24px;margin:4px 0 0}
+output{color:var(--accent);font-size:21px;font-weight:650;margin:0 4px}
+dl{flex:1.6 1 395px;display:flex;gap:12px;justify-content:space-between}dt{font-size:14px}dd{font-size:clamp(17px,2.4vw,26px);font-weight:600}
+.images{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}canvas{width:100%;height:auto;display:block;border-radius:3px}figcaption{font-weight:600;padding:10px 0}
+.key{margin:17px 0 10px;display:flex;flex-wrap:wrap;gap:5px 22px;font-size:14px}.key span::before{content:"";background:var(--swatch);display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px}
+aside{background:var(--panel);line-height:1.8;padding:13px 16px;margin-top:20px;border-left:3px solid var(--accent)}footer{border-top:1px solid var(--soft);font-size:13px;margin-top:22px;padding-top:12px}a{color:var(--accent)}
+@media(max-width:700px){.images{grid-template-columns:1fr}.ctrl{gap:8px}dl{flex-wrap:wrap}input{height:40px}}
+</style>
+<main>
+<header><div><small>PROJECT 03　 /　 SENTINEL-1</small><h1>调高阈值，哪些暗区会被判成水？</h1>
+<p>比较相同位置的雷达影像、人工标注和判读误差。</p></div>
+<label>训练切片　<select id="scene"><option value="0">印度　India_285297</option><option value="1">巴拉圭　Paraguay_721886</option></select></label></header>
+<div class="ctrl">
+<div class="slider"><label for="thr">VV 小于 <output id="value" for="thr"></output> 判为水体</label><input id="thr" type="range" min="-28" max="-5" step="0.5" value="-17"></div>
+<dl aria-live="polite"><div><dt>精确率</dt><dd id="precision"></dd></div><div><dt>召回率</dt><dd id="recall"></dd></div><div><dt>水体 IoU</dt><dd id="iou"></dd></div><div><dt>水体 F1</dt><dd id="f1"></dd></div></dl>
+</div>
+<div class="images">
+<figure><figcaption>01　VV 后向散射</figcaption><canvas id="vv" width="512" height="512" aria-label="VV 极化灰度图"></canvas></figure>
+<figure><figcaption>02　人工水体标注</figcaption><canvas id="ref" width="512" height="512" aria-label="青色为人工标注水体"></canvas></figure>
+<figure><figcaption>03　阈值预测与标注的差异</figcaption><canvas id="err" width="512" height="512" aria-label="显示阈值分类的误报和漏报"></canvas></figure>
+</div>
+<div class="key">
+<span style="--swatch:#0c8fab">正确水体 <b id="tp"></b></span><span style="--swatch:#ed7235">误报 <b id="fp"></b></span>
+<span style="--swatch:#ca509a">漏报 <b id="fn"></b></span><span style="--swatch:#1b2c3f">正确非水体 <b id="tn"></b></span><span style="--swatch:#ccd3d7">忽略 <b id="ignore"></b></span>
+</div>
+<aside><strong>试一试</strong>　先将阈值从 −17 dB 调到 −13 dB，观察粉色和橙色区域，再保持同一阈值切换地区。两幅图里，把非水体错当成水的代价一样吗？</aside>
+<footer>数据来自 <a href="https://github.com/cloudtostreet/Sen1Floods11">Sen1Floods11 v1.1</a> 的两幅训练切片，每幅 512 × 512 像元。灰度显示范围为 −32 到 0 dB。灰色无效区不计分，分母为零时显示短横线。这里仅计算当前单图的指标，正式对照实验请使用完整教学子集。</footer>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+const encoded=["__INDIA__","__PARAGUAY__"];
+const [raw,truth,err]=["vv","ref","err"].map(id=>byId(id).getContext("2d"));
+const frames=[raw,truth,err].map(context=>context.createImageData(512,512));
+const palettes=[[27,44,63],[12,143,171],[237,114,53],[202,80,154],[204,211,215]];
+const scene=byId('scene'),thr=byId('thr');
+let pixel;
+function mark(arr,i,c){const pos=i*4,rgb=palettes[c];arr[pos]=rgb[0];arr[pos+1]=rgb[1];arr[pos+2]=rgb[2];arr[pos+3]=255}
+function update(){
+ const t=Number(thr.value),q=2*t+65;let tp=0,fp=0,fn=0,tn=0,ignore=0;
+ for(let i=0;i<pixel.length;i++){
+  const v=pixel[i];let c;
+  if(v===132){ignore++;c=4}
+  else if(v%66<q){if(v>=66){tp++;c=1}else{fp++;c=2}}
+  else if(v>=66){fn++;c=3}else{tn++;c=0}
+  mark(frames[2].data,i,c);
+ }
+ err.putImageData(frames[2],0,0);
+ const percent=(x,y)=>y?(100*x/y).toFixed(1)+'%':'—';
+ byId('value').textContent=t.toFixed(1)+' dB';
+ for(const [name,n] of Object.entries({tp,fp,fn,tn,ignore})){byId(name).textContent=n.toLocaleString('zh-CN')}
+ byId('precision').textContent=percent(tp,tp+fp);byId('recall').textContent=percent(tp,tp+fn);
+ byId('iou').textContent=percent(tp,tp+fp+fn);byId('f1').textContent=percent(2*tp,2*tp+fp+fn);
+}
+function display(){
+ pixel=Uint8Array.from(atob(encoded[Number(scene.value)]),c=>c.charCodeAt(0));
+ for(let i=0;i<pixel.length;i++){
+  const v=pixel[i],g=(v%66-1)*255/64,j=i*4,a=frames[0].data;
+  if(v===132)mark(a,i,4);else{a[j]=a[j+1]=a[j+2]=g;a[j+3]=255}
+  mark(frames[1].data,i,v===132?4:v>=66?1:0);
+ }
+ raw.putImageData(frames[0],0,0);truth.putImageData(frames[1],0,0);update();
+}
+thr.addEventListener('input',update);scene.addEventListener('change',display);display();
+</script>
+</html>
