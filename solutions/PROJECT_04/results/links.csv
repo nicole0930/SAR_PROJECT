@@ -1,0 +1,9 @@
+mode,X_plus_Y_m,n,above_threshold,min_amp,midpoint_amp
+Air / backward,250,51,2,0.00011472,0.00034571
+Air / forward,250,51,2,0.00048949,0.00168148
+Ground / backward,250,51,4,0.00078698,0.00717587
+Ground / forward,250,51,51,0.94987992,0.96816180
+Air / backward,-250,51,2,0.00016010,0.00016010
+Air / forward,-250,51,2,0.00097490,0.00432624
+Ground / backward,-250,51,4,0.00030548,0.00397290
+Ground / forward,-250,51,51,0.76260456,0.76510202

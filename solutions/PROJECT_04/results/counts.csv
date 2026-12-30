@@ -1,0 +1,5 @@
+mode,box_cells,horizontal_cells,diagonal_cells
+Air / backward,8,8,1
+Air / forward,9,9,1
+Ground / backward,32,11,3
+Ground / forward,131,7,25

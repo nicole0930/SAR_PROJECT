@@ -1,0 +1,4 @@
+point,chip,row,column,VV,VH,median_VV,median_VH,label,VV_pred,OR_pred,filtered_pred,water_3x3,water_11x11,OR_water_11x11
+A,Paraguay_280900,190,244,-4.814,-20.639,-6.136,-14.998,0,0,1,0,0,0,1
+B,Paraguay_280900,267,232,-12.584,-16.141,-11.661,-16.497,1,0,0,0,9,31,0
+C,Paraguay_280900,190,353,-11.408,-21.458,-10.109,-17.666,1,0,1,0,2,22,4

@@ -9,6 +9,8 @@
 | [03 · SAR 图像解译](PROJECT_03/TASK.md) | 暗区都是水吗？加入 VH 极化后误报与漏报如何变化？ | [Sen1Floods11，27 对影像与标注](PROJECT_03/README.md) |
 | [04 · 导航卫星信号分析与 GNSS-SAR 仿真](PROJECT_04/TASK.md) | 同样五个点，为什么有时会连成条带？ | [GPS C/A 码、历书与四幅 BP 仿真图](PROJECT_04/README.md) |
 
+**[四题参考答案与复现代码](solutions/README.md)**　可直接查看 [成像](solutions/PROJECT_01/README.md)、[目标识别](solutions/PROJECT_02/README.md)、[图像解译](solutions/PROJECT_03/README.md) 和 [GNSS-SAR 仿真](solutions/PROJECT_04/README.md) 的计算过程、结果表和课堂追问。建议先独立实验，再对照相同参数下的结果。
+
 ## 运行一个实验
 
 用 **Code → Download ZIP** 下载并完整解压，或使用 Git 克隆仓库。建议使用 Python 3.11 或 3.12。只需进入所选题目的目录，安装该目录中的依赖。以第一题为例，先在仓库根目录打开终端。
